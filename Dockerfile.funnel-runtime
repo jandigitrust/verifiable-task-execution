@@ -1,5 +1,0 @@
-FROM docker:29-cli AS docker-cli
-
-FROM vte-funnel-base:0566354
-COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
-ENV DOCKER_HOST=unix:///var/run/docker.sock

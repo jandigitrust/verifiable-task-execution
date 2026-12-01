@@ -13,9 +13,9 @@ Server:
       Url: https://github.com/jandigitrust/hashbox
     Environment: dev
     Storage:
-      - file://__VTE_DATA_DIR__
+      - file:///var/lib/vte
 Worker:
-  WorkDir: __VTE_DATA_DIR__/work
+  WorkDir: /var/lib/vte/work
   Container:
     DriverCommand: docker
     RunCommand: >-
@@ -26,4 +26,4 @@ Worker:
       {{range .Volumes}}--volume {{.HostPath}}:{{.ContainerPath}}:{{if .Readonly}}ro{{else}}rw{{end}} {{end}}
       {{.Image}} {{.Command}}
 BoltDB:
-  Path: __VTE_DATA_DIR__/funnel.db
+  Path: /var/lib/vte/funnel.db

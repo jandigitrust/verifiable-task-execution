@@ -9,4 +9,4 @@ organization:
   url: https://github.com/jandigitrust/hashbox
 version: 0.1.0
 environment: dev
-description: Local Service Info metadata for the Funnel TES prototype.
+description: Service Info metadata for Funnel TES in a HashBox CVM.

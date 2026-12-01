@@ -1,8 +1,0 @@
-#!/bin/sh
-set -eu
-
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-cd "$root"
-export VTE_DATA_DIR=$root/.local/funnel-data
-export VTE_CONFIG_FILE=$root/.local/funnel.yaml
-docker compose down --remove-orphans

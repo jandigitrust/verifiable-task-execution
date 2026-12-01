@@ -1,0 +1,29 @@
+Database: boltdb
+Compute: local
+Server:
+  HostName: localhost
+  HTTPPort: "18082"
+  RPCPort: "19090"
+  ServiceName: HashBox VTE Funnel
+  ServiceInfo:
+    Id: org.jandigitrust.hashbox.vte.tes
+    Description: Funnel TES inside a HashBox CVM
+    Organization:
+      Name: JAN DIGITRUST
+      Url: https://github.com/jandigitrust/hashbox
+    Environment: dev
+    Storage:
+      - file:///var/lib/vte
+Worker:
+  WorkDir: /var/lib/vte/work
+  Container:
+    DriverCommand: docker
+    RunCommand: >-
+      run -i --read-only --net none --rm
+      {{if .Name}}--name {{.Name}}{{end}}
+      {{.GetEnvArgs}}
+      {{if .Workdir}}--workdir {{.Workdir}}{{end}}
+      {{range .Volumes}}--volume {{.HostPath}}:{{.ContainerPath}}:{{if .Readonly}}ro{{else}}rw{{end}} {{end}}
+      {{.Image}} {{.Command}}
+BoltDB:
+  Path: /var/lib/vte/funnel.db

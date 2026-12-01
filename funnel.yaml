@@ -9,7 +9,7 @@ Server:
     Id: org.jandigitrust.hashbox.vte.tes
     Description: Funnel TES inside a HashBox CVM
     Organization:
-      Name: Jandigitrust
+      Name: JAN DIGITRUST
       Url: https://github.com/jandigitrust/hashbox
     Environment: dev
     Storage:

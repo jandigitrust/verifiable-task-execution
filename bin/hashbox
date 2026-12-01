@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+checkout=$root/.local/hashbox
+
+if [ ! -x "$checkout/.venv/bin/hashbox" ]; then
+    echo "HashBox CLI is missing; run ./bin/prepare-hashbox first." >&2
+    exit 2
+fi
+
+cd "$checkout"
+exec "$checkout/.venv/bin/hashbox" "$@"

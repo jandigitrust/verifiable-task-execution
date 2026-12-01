@@ -1,0 +1,29 @@
+name: vte-hashbox-local
+
+services:
+  service-info:
+    image: vte-service-info:9f4236b
+    environment:
+      SERVICE_CONFIG_PATH: /etc/vte/service-info.yaml
+    volumes:
+      - ./service-info.yaml:/etc/vte/service-info.yaml:ro
+    ports:
+      - 127.0.0.1:18081:8080
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  funnel:
+    image: vte-funnel:0566354
+    command: [server, run]
+    working_dir: ${VTE_DATA_DIR:?use bin/up}
+    environment:
+      FUNNEL_CONFIG: /etc/vte/funnel.yaml
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - ${VTE_DATA_DIR}:${VTE_DATA_DIR}
+      - ${VTE_CONFIG_FILE:?use bin/up}:/etc/vte/funnel.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - 127.0.0.1:18082:8000

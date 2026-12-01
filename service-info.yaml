@@ -1,0 +1,12 @@
+id: org.jandigitrust.hashbox.vte.tes
+name: HashBox VTE Funnel
+type:
+  group: org.ga4gh
+  artifact: tes
+  version: 1.1.0
+organization:
+  name: Jandigitrust
+  url: https://github.com/jandigitrust/hashbox
+version: 0.1.0
+environment: dev
+description: Local Service Info metadata for the Funnel TES prototype.

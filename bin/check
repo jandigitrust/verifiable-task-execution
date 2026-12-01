@@ -1,0 +1,80 @@
+#!/bin/sh
+set -eu
+umask 077
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+mkdir -p .local/evidence
+chmod 700 .local .local/evidence
+
+python3 - "$root" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+from urllib.request import Request, urlopen
+
+root = Path(sys.argv[1])
+
+
+def request(url, payload=None):
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    data = json.dumps(payload).encode() if payload is not None else None
+    with urlopen(Request(url, data=data, headers=headers), timeout=10) as response:
+        assert response.status == 200, (url, response.status)
+        return json.load(response)
+
+
+sidecar = request("http://127.0.0.1:18081/service-info")
+funnel = request("http://127.0.0.1:18082/v1/service-info")
+expected = "org.jandigitrust.hashbox.vte.tes"
+assert sidecar["id"] == funnel["id"] == expected
+for value in (sidecar, funnel):
+    assert value["type"] == {"group": "org.ga4gh", "artifact": "tes", "version": "1.1.0"}
+
+task = json.loads((root / "task.json").read_text())
+created = request("http://127.0.0.1:18082/v1/tasks", task)
+task_id = created["id"]
+deadline = time.monotonic() + 180
+while True:
+    result = request(f"http://127.0.0.1:18082/v1/tasks/{task_id}?view=FULL")
+    if result["state"] in {"COMPLETE", "EXECUTOR_ERROR", "SYSTEM_ERROR", "CANCELED"}:
+        break
+    if time.monotonic() >= deadline:
+        raise TimeoutError(f"TES task {task_id} stayed in {result['state']}")
+    time.sleep(2)
+
+stdout = "".join(item.get("stdout", "") for group in result.get("logs", [])
+                 for item in group.get("logs", []))
+assert result["state"] == "COMPLETE", result
+assert "Hello from TES on HashBox VTE\n" in stdout, result
+
+
+def image_id(tag):
+    return subprocess.check_output(["docker", "image", "inspect", "--format", "{{.Id}}", tag],
+                                   text=True).strip()
+
+
+evidence = {
+    "service_info_source_commit": "9f4236bacc04df5dfa3a5a5cd823b3bc0042db05",
+    "funnel_source_commit": "056635477fbc4560bdd084313126f8db37727010",
+    "service_info_image_id": image_id("vte-service-info:9f4236b"),
+    "funnel_image_id": image_id("vte-funnel:0566354"),
+    "task_image": task["executors"][0]["image"],
+    "sidecar_service_info": sidecar,
+    "funnel_service_info": funnel,
+    "task_id": task_id,
+    "task_result": result,
+    "stdout_sha256": hashlib.sha256(stdout.encode()).hexdigest(),
+    "checked_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+}
+path = root / ".local/evidence" / f"smoke-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json"
+path.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
+path.chmod(0o600)
+print(f"Service Info: {expected}")
+print(f"TES task: {task_id} {result['state']}")
+print(f"stdout: {stdout.strip()}")
+print(f"evidence: {path}")
+PY
